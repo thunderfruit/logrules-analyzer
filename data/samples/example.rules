@@ -1,0 +1,5 @@
+# Sample rules. One condition per rule; each rule is evaluated on its own.
+rule R1: uri contains "union%20select" nocase msg "Textual match: union select (as logged, URL-encoded)";
+rule R2: uri contains "../" msg "Textual match: path traversal";
+rule R3: method equals POST msg "POST request";
+rule R4: status equals 404 msg "Not found";

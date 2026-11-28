@@ -1,0 +1,12 @@
+malformed line 7: line does not match the fixed Apache combined format
+line 2  rule R1  field uri  Textual match: union select (as logged, URL-encoded)
+line 3  rule R1  field uri  Textual match: union select (as logged, URL-encoded)
+line 5  rule R3  field method  POST request
+line 6  rule R2  field uri  Textual match: path traversal
+line 6  rule R4  field status  Not found
+line 8  rule R4  field status  Not found
+--- summary ---
+valid lines: 6
+malformed lines: 1
+empty lines: 1
+matches: 6

@@ -1,0 +1,85 @@
+/*
+ * rules.cup - LALR grammar for the LogRules rule language (RFS-02). Zero conflicts (RNFS-02).
+ *
+ *   rule_file ::= rule*
+ *   rule      ::= "rule" IDENT ":" IDENT IDENT value ["nocase"] "msg" STRING ";"
+ *   value     ::= STRING | NUMBER | IDENT
+ *
+ * Field, operator and value types are checked later (logrules.semantic), so this grammar stays small.
+ */
+import java_cup.runtime.Symbol;
+import java.util.ArrayList;
+import java.util.List;
+import logrules.ast.*;
+import logrules.parser.SymbolNames;
+
+parser code {:
+  public final List<Diagnostic> errors = new ArrayList<>();
+
+  @Override
+  public void syntax_error(Symbol cur) {
+    StringBuilder expected = new StringBuilder();
+    for (int id = 2; id < RulesSym.terminalNames.length; id++) {
+      if (!accepts(id)) continue;
+      if (expected.length() > 0) expected.append(", ");
+      expected.append(SymbolNames.name(id));
+    }
+    String found = cur.sym == EOF_sym() ? "end of file" : SymbolNames.name(cur.sym);
+    // At end of file CUP gives no position: report the last token read instead.
+    Symbol at = cur.left > 0 || stack.isEmpty() ? cur : (Symbol) stack.peek();
+    int line = at.left > 0 ? at.left : 1;
+    int col = at.right > 0 ? at.right : 1;
+    errors.add(new Diagnostic(line, col, "syntax error: found " + found + ", expected one of: " + expected));
+  }
+
+  /** True if terminal t can be shifted from the current stack, after applying any default reductions. */
+  private boolean accepts(int t) {
+    java.util.ArrayList<Integer> st = new java.util.ArrayList<>();
+    for (int i = 0; i < stack.size(); i++) st.add(((Symbol) stack.elementAt(i)).parse_state);
+    while (true) {
+      int act = get_action(st.get(st.size() - 1), t);
+      if (act > 0) return true;
+      if (act == 0) return false;
+      int prod = -act - 1;
+      for (int i = 0; i < production_table()[prod][1]; i++) st.remove(st.size() - 1);
+      st.add((int) get_reduce(st.get(st.size() - 1), production_table()[prod][0]));
+    }
+  }
+
+  @Override
+  public void unrecovered_syntax_error(Symbol cur) {
+    done_parsing();
+  }
+:};
+
+terminal String IDENT, STRING, NUMBER;
+terminal RULE, NOCASE, MSG, COLON, SEMI;
+
+non terminal RuleFile rule_file;
+non terminal List<Rule> rule_list;
+non terminal Rule rule;
+non terminal Value value;
+non terminal Boolean nocase_opt;
+
+start with rule_file;
+
+rule_file ::= rule_list:l            {: RESULT = new RuleFile(l); :}
+            |                        {: RESULT = new RuleFile(new ArrayList<>()); :}
+            ;
+
+rule_list ::= rule:r                 {: RESULT = new ArrayList<>(); RESULT.add(r); :}
+            | rule_list:l rule:r     {: l.add(r); RESULT = l; :}
+            ;
+
+rule ::= RULE IDENT:id COLON IDENT:f IDENT:op value:v nocase_opt:n MSG STRING:m SEMI
+         {: RESULT = new Rule(id, f, op, v, n, m, idleft, idright); :}
+       ;
+
+value ::= STRING:s   {: RESULT = new Value(Value.Kind.STRING, s); :}
+        | NUMBER:n   {: RESULT = new Value(Value.Kind.NUMBER, n); :}
+        | IDENT:i    {: RESULT = new Value(Value.Kind.IDENT, i); :}
+        ;
+
+nocase_opt ::=           {: RESULT = false; :}
+             | NOCASE    {: RESULT = true; :}
+             ;

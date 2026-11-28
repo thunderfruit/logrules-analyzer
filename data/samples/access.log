@@ -1,0 +1,8 @@
+10.0.0.1 - - [03/Nov/2026:10:00:01 -0500] "GET /index.html HTTP/1.1" 200 1024 "-" "Mozilla/5.0"
+10.0.0.2 - - [03/Nov/2026:10:00:02 -0500] "GET /items?id=1%20UNION%20SELECT%20name HTTP/1.1" 200 512 "-" "Mozilla/5.0"
+10.0.0.3 - - [03/Nov/2026:10:00:03 -0500] "GET /items?id=1%20union%20select%20name HTTP/1.1" 200 512 "-" "curl/8.0"
+
+10.0.0.4 - - [03/Nov/2026:10:00:04 -0500] "POST /login HTTP/1.1" 302 0 "-" "Mozilla/5.0"
+10.0.0.5 - - [03/Nov/2026:10:00:05 -0500] "GET /files/../etc/passwd HTTP/1.1" 404 196 "-" "curl/8.0"
+this line is not a log entry
+10.0.0.6 - - [03/Nov/2026:10:00:06 -0500] "GET /missing HTTP/1.1" 404 196 "-" "Mozilla/5.0"
