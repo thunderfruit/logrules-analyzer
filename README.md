@@ -4,6 +4,8 @@ Analizador de registros HTTP con un lenguaje de reglas, en Java (JFlex + CUP). P
 
 Lee un archivo de reglas y un log de acceso, y reporta qué líneas cumplen cada regla. Las coincidencias son textuales: no confirman ningún ataque.
 
+**Estado:** proyecto de curso con alcance reducido; funciona y tiene pruebas, no es una herramienta de seguridad para producción.
+
 ## Cómo funciona
 
 ```
@@ -76,3 +78,7 @@ Se abre desde la raíz del proyecto y carga los archivos de `data/samples/`. En 
 - `src/main/java/logrules/`: paquetes `lexer`, `parser`, `ast`, `semantic`, `log`, `engine`, `report` y `Main`.
 - `data/samples/`: reglas y log de ejemplo.
 - `docs/`: alcance, requisitos, arquitectura, lenguaje y formato de log, plan de pruebas y limitaciones.
+
+## Licencia
+
+[MIT](LICENSE). Las librerías de `lib/` conservan sus propias licencias.
