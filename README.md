@@ -1,84 +1,68 @@
-# LogRules (alcance reducido v2.0)
+# LogRules
 
-Analizador de registros HTTP con un lenguaje de reglas, en Java (JFlex + CUP). Proyecto del curso de Lenguajes Formales y Autómatas. Alcance y límites en `docs/01-scope.md`.
+[Español](README.es.md)
 
-Lee un archivo de reglas y un log de acceso, y reporta qué líneas cumplen cada regla. Las coincidencias son textuales: no confirman ningún ataque.
+An analyzer of HTTP access logs with its own rule language, in Java (JFlex + CUP). It reads a rules file and an access log and reports which lines match each rule. Matches are textual: they do not confirm an attack.
 
-**Estado:** proyecto de curso con alcance reducido; funciona y tiene pruebas, no es una herramienta de seguridad para producción.
+**Status:** course project (Formal Languages and Automata) with a reduced scope. It works and has tests; it is not a production security tool. The interface and `docs/` are in Spanish.
 
-## Cómo funciona
+## Screenshot
 
-```
-reglas ──► Lexer (JFlex) ──► Parser (CUP, LALR) ──► AST ──► Chequeo semántico ─┐
-                                                                               ├─► Motor ──► Reporte
-log ─────────────────────► LogReader (formato fijo) ──► eventos ───────────────┘
-```
+**Swing interface after analyzing the sample log**
 
-- **Lexer y parser** (`spec/rules.flex`, `spec/rules.cup`): gramática LALR sin conflictos.
-- **Chequeo semántico**: IDs únicos y combinaciones válidas de campo, operador y valor.
-- **LogReader**: formato Apache combined fijo. Las líneas mal formadas se reportan y no detienen la ejecución.
-- **Motor**: evalúa cada regla por separado contra cada línea válida.
+![Swing interface after analyzing the sample log](docs/img/app.png)
 
-## Lenguaje de reglas
+## How it works
 
 ```
-rule <id>: <campo> <operador> <valor> [nocase] msg "<texto>";
+rules ──► Lexer (JFlex) ──► Parser (CUP, LALR) ──► AST ──► Semantic check ─┐
+                                                                           ├─► Engine ──► Report
+log ─────────────────────► LogReader (fixed format) ──► events ────────────┘
 ```
 
-| Campo    | Operador   | Valor                    | `nocase` |
-|----------|------------|--------------------------|----------|
-| `uri`    | `contains` | cadena entre comillas    | permitido |
-| `method` | `equals`   | `GET` o `POST`           | no |
-| `status` | `equals`   | número de 100 a 599      | no |
+- **Lexer and parser** (`spec/rules.flex`, `spec/rules.cup`): LALR grammar without conflicts.
+- **Semantic check:** unique IDs and valid combinations of field, operator and value.
+- **LogReader:** fixed Apache combined format. Malformed lines are reported and do not stop the run.
+- **Engine:** evaluates each rule independently against each valid line.
 
-Ejemplo (`data/samples/example.rules`):
+## Rule language
 
 ```
-rule R2: uri contains "../" msg "Textual match: path traversal";
-rule R4: status equals 404 msg "Not found";
+rule <id>: <field> <operator> <value> [nocase] msg "<text>";
 ```
 
-## Uso
+| Field    | Operator   | Value                   | `nocase` |
+|----------|------------|-------------------------|----------|
+| `uri`    | `contains` | quoted string           | allowed |
+| `method` | `equals`   | `GET` or `POST`         | no |
+| `status` | `equals`   | number from 100 to 599  | no |
 
-Requiere Java 17 (se incluye el wrapper de Maven).
+## Usage
+
+Requires Java 17 (the Maven wrapper is included).
 
 ```bash
-./build.sh           # regenera lexer y parser desde spec/, compila y corre las pruebas
-./mvnw verify        # lo mismo sin regenerar (el código generado está en el repositorio)
+./build.sh           # regenerate lexer and parser from spec/, compile and test
+./mvnw verify        # same without regenerating (generated code is committed)
 java -cp "target/classes:lib/java_cup-runtime.jar" logrules.Main data/samples/example.rules data/samples/access.log
 ```
 
-Salida con los ejemplos:
+Exit codes: `0` success, `1` invalid rules, `2` wrong usage or unreadable file.
 
-```
-malformed line 7: line does not match the fixed Apache combined format
-line 2  rule R1  field uri  Textual match: union select (as logged, URL-encoded)
-...
---- summary ---
-valid lines: 6
-malformed lines: 1
-empty lines: 1
-matches: 6
-```
-
-Códigos de salida: `0` correcto, `1` reglas inválidas, `2` uso incorrecto o archivo ilegible.
-
-## Interfaz gráfica (Swing)
+Graphical interface:
 
 ```bash
 ./mvnw -q compile
 java -cp "target/classes:lib/java_cup-runtime.jar" logrules.ui.LogRulesApp
 ```
 
-Se abre desde la raíz del proyecto y carga los archivos de `data/samples/`. En IntelliJ basta ejecutar `logrules.ui.LogRulesApp`. Los botones 1 y 2 abren otros archivos; el 3 analiza. Las tarjetas de regla filtran el log, y las cajas de "Cómo lo hizo" muestran cada etapa. Una maqueta HTML del diseño está en `ui/mockup.html`.
+## Structure
 
-## Estructura
+- `spec/`: grammar and lexer source, the only files to edit; `./generate.sh` regenerates the Java code.
+- `src/main/java/logrules/`: `lexer`, `parser`, `ast`, `semantic`, `log`, `engine`, `report` and `Main`.
+- `data/samples/`: sample rules and log.
+- `docs/`: scope, requirements, architecture, language and log format, test plan and limitations.
 
-- `spec/`: fuente de la gramática y el lexer. Es lo único que se edita; `./generate.sh` regenera `RulesLexer`, `RulesParser` y `RulesSym`.
-- `src/main/java/logrules/`: paquetes `lexer`, `parser`, `ast`, `semantic`, `log`, `engine`, `report` y `Main`.
-- `data/samples/`: reglas y log de ejemplo.
-- `docs/`: alcance, requisitos, arquitectura, lenguaje y formato de log, plan de pruebas y limitaciones.
+## License
 
-## Licencia
-
-[MIT](LICENSE). Las librerías de `lib/` conservan sus propias licencias.
+[MIT](LICENSE). Libraries in `lib/` keep their own licenses.
